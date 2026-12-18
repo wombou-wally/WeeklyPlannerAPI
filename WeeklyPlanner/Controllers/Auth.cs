@@ -1,7 +1,11 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.IdentityModel.Tokens;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
 using WeeklyPlanner.DTO;
 using WeeklyPlanner.Models;
 
@@ -13,11 +17,13 @@ namespace WeeklyPlanner.Controllers
     {
         private readonly SignInManager<User> _signInManager;
         private readonly UserManager<User> _userManager;
+        private readonly IConfiguration _config;
 
-        public Auth(SignInManager<User> signInManager, UserManager<User> userManager)
+        public Auth(SignInManager<User> signInManager, UserManager<User> userManager, IConfiguration configuration)
         {
             _signInManager = signInManager;
             _userManager = userManager;
+            _config = configuration;
         }
 
         [HttpPost("register")]
@@ -26,7 +32,7 @@ namespace WeeklyPlanner.Controllers
             var email = request.Email.Trim().ToLowerInvariant();
             var exist = await _userManager.FindByEmailAsync(email);
 
-            if(exist != null)
+            if (exist != null)
             {
                 return Problem(statusCode: 409, title: "Email already registed");
             }
@@ -38,7 +44,7 @@ namespace WeeklyPlanner.Controllers
                 Email = email
             };
             var result = await _userManager.CreateAsync(user, request.Password);
-            if(!result.Succeeded)
+            if (!result.Succeeded)
             {
                 return BadRequest(result.Errors);
             }
@@ -50,6 +56,7 @@ namespace WeeklyPlanner.Controllers
                 FirstName = user.FirstName,
                 LastName = user.LastName,
             };
+
             return Ok(response);
         }
         [HttpPost("login")]
@@ -57,17 +64,17 @@ namespace WeeklyPlanner.Controllers
         {
             var email = request.Email.Trim().ToLowerInvariant();
             var exist = await _userManager.FindByEmailAsync(email);
-            if( exist == null)
+            if (exist == null)
             {
                 return Problem(statusCode: 401, title: "Invalide Email or Password");
             }
-            
-            var login =  await _signInManager.PasswordSignInAsync(exist, request.Password,false,true);
-            if(login.IsLockedOut)
+
+            var login = await _signInManager.PasswordSignInAsync(exist, request.Password, false, true);
+            if (login.IsLockedOut)
             {
-                return Problem(statusCode:429,title:"To many attempts! Try later");
+                return Problem(statusCode: 429, title: "To many attempts! Try later");
             }
-            if(!login.Succeeded)
+            if (!login.Succeeded)
             {
                 return Problem(statusCode: 401, title: "Invalide Email or Password");
             }
@@ -81,12 +88,12 @@ namespace WeeklyPlanner.Controllers
 
             return Ok(response);
         }
-        [Authorize]
+        [Authorize(AuthenticationSchemes = "Identity.Application,Bearer")]
         [HttpGet("me")]
         public async Task<ActionResult> Me()
         {
             var user = await _userManager.GetUserAsync(User);
-            if(user == null)
+            if (user == null)
             {
                 return Unauthorized();
             }
@@ -95,9 +102,17 @@ namespace WeeklyPlanner.Controllers
                 Id = user.Id,
                 FirstName = user.FirstName,
                 LastName = user.LastName,
-                Email = user.Email
+                Email = user.Email!
             };
             return Ok(response);
         }
+        [Authorize(AuthenticationSchemes = "Identity.Application")]
+        [HttpPost("logout")]
+        public async Task<ActionResult> Logout()
+        {
+            await _signInManager.SignOutAsync();
+            return Ok();
+        }
+
     }
 }
