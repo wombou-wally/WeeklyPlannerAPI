@@ -106,99 +106,13 @@ namespace WeeklyPlanner.Controllers
             };
             return Ok(response);
         }
-        [HttpPost("mobile-login")]
-        public async Task<ActionResult> MobileLogin(LoginUserRequest request)
+        [Authorize(AuthenticationSchemes = "Identity.Application")]
+        [HttpPost("logout")]
+        public async Task<ActionResult> Logout()
         {
-            var email = request.Email.Trim().ToLowerInvariant();
-            var exist = await _userManager.FindByEmailAsync(email);
-            if (exist == null)
-            {
-                return Problem(statusCode: 401, title: "Invalide Email or Password");
-            }
-            var login = await _signInManager.CheckPasswordSignInAsync(exist, request.Password, true);
-            if (login.IsLockedOut)
-            {
-                return Problem(statusCode: 429, title: "To many attempts! Try later");
-            }
-            if (!login.Succeeded)
-            {
-                return Problem(statusCode: 401, title: "Invalide Email or Password");
-            }
-
-            List<Claim> claims = new List<Claim>
-            {
-                new Claim(ClaimTypes.NameIdentifier, exist.Id.ToString()),
-                new Claim(ClaimTypes.Email , exist.Email!),
-                new Claim(JwtRegisteredClaimNames.Jti,Guid.NewGuid().ToString())
-            };
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["Jwt:Key"]!));
-            var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-            var token = new JwtSecurityToken(
-                issuer: _config["Jwt:Issuer"],
-                audience: _config["Jwt:Audience"],
-                claims: claims,
-                expires: DateTime.UtcNow.AddMinutes(60),
-                signingCredentials: credentials
-            );
-            var jwtToken = new JwtSecurityTokenHandler().WriteToken(token);
-            var response = new MobileLoginResponse
-            {
-                Id = exist.Id,
-                FirstName = exist.FirstName,
-                LastName = exist.LastName,
-                Email = exist.Email!,
-                Token = jwtToken
-            };
-            return Ok(response);
+            await _signInManager.SignOutAsync();
+            return Ok();
         }
 
-        [HttpGet("google-login")]
-        public IActionResult GoogleLogin()
-        {
-            var properties = _signInManager.ConfigureExternalAuthenticationProperties("Google", Url.Action("GoogleCallback"));
-            return Challenge(properties, "Google");
-        }
-        [HttpGet("google-callback")]
-        public async Task<IActionResult> GoogleCallback()
-        {
-            var info = await _signInManager.GetExternalLoginInfoAsync();
-            if (info == null)
-            {
-                return Problem(statusCode: 401, title: "Generic messege");
-            }
-            var result = await _signInManager.ExternalLoginSignInAsync(info.LoginProvider, info.ProviderKey, false, true);
-
-            if (result.Succeeded)
-            {
-                return Redirect("https://localhost:5173");
-            }
-            
-            var email = info.Principal.FindFirstValue(ClaimTypes.Email);
-            if (email == null)
-            {
-                return Problem(statusCode: 401, title: "Invalide Email or Password");
-            }
-            email = email.Trim().ToLowerInvariant();
-            var user = await _userManager.FindByEmailAsync(email);
-            if(user == null)
-            {
-                user = new User
-                {
-                    UserName = email,
-                    FirstName = info.Principal.FindFirstValue(ClaimTypes.GivenName) ?? "",
-                    LastName = info.Principal.FindFirstValue(ClaimTypes.Surname) ?? "",
-                    Email =email,
-                    EmailConfirmed = true
-                };
-                var created = await _userManager.CreateAsync(user);
-                if(!created.Succeeded)
-                {
-                    return BadRequest(created.Errors);
-                }  
-            }
-            await _userManager.AddLoginAsync(user, info);
-            await _signInManager.SignInAsync(user, false);
-            return Redirect("https://localhost:5173");
-        }
     }
 }

@@ -5,6 +5,7 @@ using Scalar.AspNetCore;
 using System.Text;
 using WeeklyPlanner.Data;
 using WeeklyPlanner.Models;
+using WeeklyPlanner.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,6 +15,10 @@ builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 builder.Services.AddDbContext<WeeklyDbContext>(options => options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+//Create Token
+builder.Services.AddScoped<ITokenService, TokenService>();
+//Login serervice
+builder.Services.AddScoped<IExternalLoginServices, ExternalLoginServices>();
 builder.Services.AddIdentity<User, IdentityRole<Guid>>().AddEntityFrameworkStores<WeeklyDbContext>();
 //Jwt tokken
 builder.Services.AddAuthentication().AddJwtBearer(options =>
@@ -34,6 +39,13 @@ builder.Services.AddAuthentication().AddJwtBearer(options =>
     option.ClientId = builder.Configuration["Authentication:Google:ClientId"]!;
     option.ClientSecret = builder.Configuration["Authentication:Google:ClientSecret"]!;
     option.SignInScheme = IdentityConstants.ExternalScheme;
+    //setupGithub
+}).AddGitHub(options =>
+{
+    options.ClientId = builder.Configuration["Authentication:Github:ClientId"]!;
+    options.ClientSecret = builder.Configuration["Authentication:Github:ClientSecret"]!;
+    options.SignInScheme = IdentityConstants.ExternalScheme;
+    options.Scope.Add("user:email");
 });
 //Http-only
 builder.Services.ConfigureApplicationCookie(options =>
@@ -62,7 +74,10 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference();
 }
 app.UseCors("client");
-app.UseHttpsRedirection();
+if(!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 
 app.UseAuthentication();
 app.UseAuthorization();
