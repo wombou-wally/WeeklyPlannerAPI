@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace WeeklyPlanner.DTO
+namespace WeeklyPlanner.DTO.Auth
 {
     public class RegisterUserRequest
     {

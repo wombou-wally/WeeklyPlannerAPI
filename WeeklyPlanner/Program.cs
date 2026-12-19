@@ -4,6 +4,7 @@ using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 using System.Text;
 using WeeklyPlanner.Data;
+using WeeklyPlanner.EndPoints;
 using WeeklyPlanner.Models;
 using WeeklyPlanner.Services;
 
@@ -83,5 +84,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapReminderEndpoints();
 
 app.Run();

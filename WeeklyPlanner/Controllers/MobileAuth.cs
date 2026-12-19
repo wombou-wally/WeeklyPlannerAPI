@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using WeeklyPlanner.DTO;
+using WeeklyPlanner.DTO.Auth;
 using WeeklyPlanner.Models;
 using WeeklyPlanner.Services;
 
