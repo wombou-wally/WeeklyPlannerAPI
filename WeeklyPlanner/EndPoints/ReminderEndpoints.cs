@@ -17,6 +17,11 @@ namespace WeeklyPlanner.EndPoints
                 {
                     return Results.BadRequest("Time must be in the future");
                 }
+
+                if (request.LeadMinutes < 0 || request.LeadMinutes > 10080)
+                {
+                    return Results.BadRequest("LeadMinutes must be between 0 and 10080 (one week)");
+                }
                 var id = claim.FindFirstValue(ClaimTypes.NameIdentifier);
 
                 if (!Guid.TryParse(id, out Guid userid))
@@ -24,13 +29,13 @@ namespace WeeklyPlanner.EndPoints
                     return Results.Unauthorized();
                 }
 
-
-
                 var reminder = new Reminder
                 {
                     UserId = userid,
                     Title = request.Title,
                     DueAtUtc = request.DueAtUtc,
+                    LeadMinutes = request.LeadMinutes,
+                    NextNotifyAtUtc = request.DueAtUtc.AddMinutes(-request.LeadMinutes),
                 };
                 db.Reminders.Add(reminder);
                 await db.SaveChangesAsync();
@@ -43,9 +48,9 @@ namespace WeeklyPlanner.EndPoints
                     Done = reminder.Done
                 };
 
-                return Results.Created($"api/reminders/{reminder.Id}", response);
+                return Results.Created($"/api/reminders/{reminder.Id}", response);
             }
-            );
+            ).RequireAuthorization();
             group.MapGet("/", async (WeeklyDbContext db, ClaimsPrincipal claim) =>
             {
                 var id = claim.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -106,7 +111,7 @@ namespace WeeklyPlanner.EndPoints
                 
 
                 return Results.NoContent();
-            });
+            }).RequireAuthorization();
         }
 
     }

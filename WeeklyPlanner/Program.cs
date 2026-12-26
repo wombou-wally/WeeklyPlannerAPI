@@ -7,6 +7,7 @@ using WeeklyPlanner.Data;
 using WeeklyPlanner.EndPoints;
 using WeeklyPlanner.Models;
 using WeeklyPlanner.Services;
+using WeeklyPlanner.Worker;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -65,6 +66,8 @@ builder.Services.ConfigureApplicationCookie(options =>
         return Task.CompletedTask;
     };
 });
+//Worker
+builder.Services.AddHostedService<ReminderWorker>(); 
 builder.Services.AddCors(options => options.AddPolicy("client", policy => policy.WithOrigins("https://localhost:5173").AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
 var app = builder.Build();
 
