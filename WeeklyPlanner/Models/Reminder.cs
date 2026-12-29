@@ -10,6 +10,7 @@
         public bool Done { get; set; }
         public DateTime? LastNotifiedAtUtc { get; set; }
         public int NotificationCount {get; set;}
+        public int MaxNotifications { get; set; } = 5;
         public int LeadMinutes {get; set;}
         public DateTime NextNotifyAtUtc { get; set; }
     }

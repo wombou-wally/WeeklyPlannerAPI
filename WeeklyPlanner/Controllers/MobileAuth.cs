@@ -5,7 +5,8 @@ using System.Security.Claims;
 using WeeklyPlanner.DTO;
 using WeeklyPlanner.DTO.Auth;
 using WeeklyPlanner.Models;
-using WeeklyPlanner.Services;
+using WeeklyPlanner.Services.Tokens;
+using WeeklyPlanner.Services.ExternalLogins;
 
 namespace WeeklyPlanner.Controllers
 {

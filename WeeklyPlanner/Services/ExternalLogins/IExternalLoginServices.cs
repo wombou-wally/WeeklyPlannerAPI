@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using WeeklyPlanner.Models;
 
-namespace WeeklyPlanner.Services
+namespace WeeklyPlanner.Services.ExternalLogins
 {
     public interface IExternalLoginServices
     {

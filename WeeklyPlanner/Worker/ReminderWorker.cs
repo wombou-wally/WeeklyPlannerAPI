@@ -1,49 +1,78 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using WeeklyPlanner.Data;
+using WeeklyPlanner.Services.Notifications;
 
 namespace WeeklyPlanner.Worker
 {
     public class ReminderWorker : BackgroundService
     {
+        private const int RepeatMinutes = 10;
 
         private readonly IServiceScopeFactory _serviceScopeFactory;
-        
+
         public ReminderWorker(IServiceScopeFactory serviceScopeFactory)
         {
             _serviceScopeFactory = serviceScopeFactory;
         }
+
         protected async override Task ExecuteAsync(CancellationToken stoppingToken)
         {
-            const int MaxNotifications = 5;
-            const int RepeatMinutes = 1;
-
             while (!stoppingToken.IsCancellationRequested)
             {
-                DateTime now = DateTime.UtcNow;
-                Console.WriteLine("Worker checking...");
-                using var scope = _serviceScopeFactory.CreateScope();
-                var db = scope.ServiceProvider.GetRequiredService<WeeklyDbContext>();
-                var dueReminders = await db.Reminders.Where(r => r.Done == false && r.NextNotifyAtUtc <= now && r.NotificationCount < MaxNotifications).ToListAsync(stoppingToken);
-                Console.WriteLine("Due remiders: " + dueReminders.Count);
-                foreach(var r  in dueReminders)
+                try
                 {
-                    Console.WriteLine("Title: " + r.Title + "\nIsDone: " + r.Done);
-                    r.LastNotifiedAtUtc = now;
-                    r.NotificationCount++;
+                    DateTime now = DateTime.UtcNow;
+                    Console.WriteLine("Worker checking...");
 
-                    if(now <= r.DueAtUtc)
+                    using var scope = _serviceScopeFactory.CreateScope();
+                    var db = scope.ServiceProvider.GetRequiredService<WeeklyDbContext>();
+                    var sender = scope.ServiceProvider.GetRequiredService<INotificationSender>();
+
+                    var dueReminders = await db.Reminders
+                        .Where(r => r.Done == false
+                                    && r.NextNotifyAtUtc <= now
+                                    && r.NotificationCount < r.MaxNotifications)
+                        .Include(r => r.User)
+                        .ToListAsync(stoppingToken);
+
+                    foreach (var r in dueReminders)
                     {
-                        r.NextNotifyAtUtc = r.DueAtUtc;
+                        try
+                        {
+                            await sender.SendAsync(r, stoppingToken);
+
+                            r.LastNotifiedAtUtc = now;
+                            r.NotificationCount++;
+                            r.NextNotifyAtUtc = now < r.DueAtUtc
+                                ? r.DueAtUtc
+                                : now + TimeSpan.FromMinutes(RepeatMinutes);
+                        }
+                        catch (Exception ex) when (ex is not OperationCanceledException)
+                        {
+                            Console.WriteLine($"Failed to notify '{r.Title}' for {r.User?.Email}: {ex.Message}");
+                        }
                     }
-                    else
-                    {
-                        r.NextNotifyAtUtc = now + TimeSpan.FromMinutes(RepeatMinutes);
-                    }
+
+                    await db.SaveChangesAsync(stoppingToken);
                 }
-                await db.SaveChangesAsync(stoppingToken);
-                await Task.Delay(TimeSpan.FromMinutes(0.5), stoppingToken);
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Worker pass failed: " + ex.Message);
+                }
+
+                try
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(30), stoppingToken);
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
             }
         }
-
     }
 }

@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using WeeklyPlanner.Models;
-using WeeklyPlanner.Services;
+using WeeklyPlanner.Services.ExternalLogins;
 
 namespace WeeklyPlanner.Controllers
 {

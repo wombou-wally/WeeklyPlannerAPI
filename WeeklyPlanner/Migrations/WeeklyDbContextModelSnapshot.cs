@@ -170,6 +170,9 @@ namespace WeeklyPlanner.Migrations
                     b.Property<int>("LeadMinutes")
                         .HasColumnType("integer");
 
+                    b.Property<int>("MaxNotifications")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("NextNotifyAtUtc")
                         .HasColumnType("timestamp with time zone");
 

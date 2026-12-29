@@ -1,6 +1,6 @@
 ﻿using WeeklyPlanner.Models;
 
-namespace WeeklyPlanner.Services
+namespace WeeklyPlanner.Services.Tokens
 {
     public interface ITokenService
     {

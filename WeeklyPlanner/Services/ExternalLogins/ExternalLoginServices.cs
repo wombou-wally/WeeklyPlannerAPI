@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using System.Security.Claims;
 using WeeklyPlanner.Models;
 
-namespace WeeklyPlanner.Services
+namespace WeeklyPlanner.Services.ExternalLogins
 {
     public class ExternalLoginServices : IExternalLoginServices
     {

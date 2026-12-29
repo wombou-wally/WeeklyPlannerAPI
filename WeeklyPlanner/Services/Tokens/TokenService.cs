@@ -4,7 +4,7 @@ using System.Security.Claims;
 using System.Text;
 using WeeklyPlanner.Models;
 
-namespace WeeklyPlanner.Services
+namespace WeeklyPlanner.Services.Tokens
 {
     public class TokenService : ITokenService
     {

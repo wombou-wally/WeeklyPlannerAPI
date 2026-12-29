@@ -6,7 +6,10 @@ using System.Text;
 using WeeklyPlanner.Data;
 using WeeklyPlanner.EndPoints;
 using WeeklyPlanner.Models;
-using WeeklyPlanner.Services;
+using WeeklyPlanner.Services.Tokens;
+using WeeklyPlanner.Services.Notifications;
+using WeeklyPlanner.Services.ExternalLogins;
+using WeeklyPlanner.Services.Emails;
 using WeeklyPlanner.Worker;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -21,7 +24,10 @@ builder.Services.AddDbContext<WeeklyDbContext>(options => options.UseNpgsql(buil
 builder.Services.AddScoped<ITokenService, TokenService>();
 //Login serervice
 builder.Services.AddScoped<IExternalLoginServices, ExternalLoginServices>();
-builder.Services.AddIdentity<User, IdentityRole<Guid>>().AddEntityFrameworkStores<WeeklyDbContext>();
+builder.Services.AddIdentity<User, IdentityRole<Guid>>(options =>
+        {
+            options.SignIn.RequireConfirmedEmail = true;
+        }).AddEntityFrameworkStores<WeeklyDbContext>().AddDefaultTokenProviders();
 //Jwt tokken
 builder.Services.AddAuthentication().AddJwtBearer(options =>
 {
@@ -36,7 +42,7 @@ builder.Services.AddAuthentication().AddJwtBearer(options =>
         ValidateLifetime = true
     };
     //SetupGoogleOauth
-}).AddGoogle(option => 
+}).AddGoogle(option =>
 {
     option.ClientId = builder.Configuration["Authentication:Google:ClientId"]!;
     option.ClientSecret = builder.Configuration["Authentication:Google:ClientSecret"]!;
@@ -55,7 +61,7 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.Cookie.HttpOnly = true;
     options.Cookie.SameSite = SameSiteMode.Lax;
     options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-    options.Events.OnRedirectToLogin = responce => 
+    options.Events.OnRedirectToLogin = responce =>
     {
         responce.Response.StatusCode = StatusCodes.Status401Unauthorized;
         return Task.CompletedTask;
@@ -66,8 +72,14 @@ builder.Services.ConfigureApplicationCookie(options =>
         return Task.CompletedTask;
     };
 });
+//Email service
+builder.Services.AddScoped<IEmailService, EmailService>();
 //Worker
-builder.Services.AddHostedService<ReminderWorker>(); 
+builder.Services.AddHostedService<ReminderWorker>();
+//Notification sender
+builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("Email"));
+builder.Services.AddScoped<INotificationSender, EmailNotificationSender>();
+//builder.Services.AddScoped<INotificationSender, ConsoleNotificationSender>();
 builder.Services.AddCors(options => options.AddPolicy("client", policy => policy.WithOrigins("https://localhost:5173").AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
 var app = builder.Build();
 
@@ -78,7 +90,7 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference();
 }
 app.UseCors("client");
-if(!app.Environment.IsDevelopment())
+if (!app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();
 }

@@ -22,6 +22,11 @@ namespace WeeklyPlanner.EndPoints
                 {
                     return Results.BadRequest("LeadMinutes must be between 0 and 10080 (one week)");
                 }
+
+                if (request.MaxNotifications < 1 || request.MaxNotifications > 20)
+                {
+                    return Results.BadRequest("MaxNotifications must be between 1 and 20");
+                }
                 var id = claim.FindFirstValue(ClaimTypes.NameIdentifier);
 
                 if (!Guid.TryParse(id, out Guid userid))
@@ -35,6 +40,7 @@ namespace WeeklyPlanner.EndPoints
                     Title = request.Title,
                     DueAtUtc = request.DueAtUtc,
                     LeadMinutes = request.LeadMinutes,
+                    MaxNotifications = request.MaxNotifications,
                     NextNotifyAtUtc = request.DueAtUtc.AddMinutes(-request.LeadMinutes),
                 };
                 db.Reminders.Add(reminder);
@@ -45,7 +51,8 @@ namespace WeeklyPlanner.EndPoints
                     Id = reminder.Id,
                     DueAtUtc = reminder.DueAtUtc,
                     Title = reminder.Title,
-                    Done = reminder.Done
+                    Done = reminder.Done,
+                    MaxNotifications = reminder.MaxNotifications
                 };
 
                 return Results.Created($"/api/reminders/{reminder.Id}", response);
@@ -69,7 +76,8 @@ namespace WeeklyPlanner.EndPoints
                         Id = r.Id,
                         Title = r.Title,
                         DueAtUtc = r.DueAtUtc,
-                        Done = r.Done
+                        Done = r.Done,
+                        MaxNotifications = r.MaxNotifications
                     })
                     .ToListAsync();
 
