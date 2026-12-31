@@ -81,6 +81,7 @@ namespace WeeklyPlanner.EndPoints
                     })
                     .ToListAsync();
 
+
                 return Results.Ok(reminders);
             });
             group.MapPatch("/{id:guid}/done", async (Guid id, WeeklyDbContext db, ClaimsPrincipal claim) =>

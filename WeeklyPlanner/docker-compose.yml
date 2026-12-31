@@ -1,0 +1,26 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: devpassword
+      POSTGRES_DB: weeklyplanner
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  api:
+    env_file:
+      - .env
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=weeklyplanner;Username=postgres;Password=devpassword"
+      ASPNETCORE_ENVIRONMENT: Development
+    depends_on:
+      - db
+
+volumes:
+  pgdata:
+  
